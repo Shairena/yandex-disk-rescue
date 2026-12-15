@@ -102,7 +102,7 @@ class UpdateButton(ttk.Button):
         win.bind('<Escape>', lambda _: self.dismiss())
         self.refresh()
         win.update_idletasks()
-        win.minsize(max(480, buttons.winfo_reqwidth()+40), max(320, win.winfo_reqheight()-self.notes.winfo_height()+96))
+        win.minsize(max(480, buttons.winfo_reqwidth()+40), max(320, win.winfo_reqheight()-self.notes.winfo_reqheight()+108))
         if not self.release and not self.installed and not self.smoke and not self.last:
             self.check()
 

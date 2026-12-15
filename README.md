@@ -32,6 +32,8 @@ different `--state` directory to change either. Only one worker may use a queue.
 Open **Обновления** in the desktop window to check GitHub, read release
 notes or turn off the daily check. Only the GUI checks automatically.
 The check fetches public release metadata and stores the last result locally.
+On Windows the app uses the system curl.exe when available for GitHub HTTPS.
+Other installations use Python’s standard HTTPS client.
 It sends no chat contents, queue items, tokens or local paths.
 
 Windows x64 portable packages support **Установить** after confirmation.

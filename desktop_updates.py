@@ -75,7 +75,43 @@ class GitHubRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+def windows_request(curl, url, headers):
+    """Use Windows certificate validation with the OS-supplied curl, no user config."""
+    import io
+    from email.parser import BytesParser
+    with tempfile.TemporaryDirectory(prefix='release-http-') as tmp:
+        head = Path(tmp) / 'headers'
+        command = [str(curl), '-q', '--silent', '--fail', '--location', '--max-redirs', '4',
+                   '--proto', '=https', '--proto-redir', '=https', '--max-time', '45',
+                   '--max-filesize', '2097152', '--dump-header', str(head),
+                   '--user-agent', PRODUCT_NAME + '-updates',
+                   '--write-out', r'\n%{http_code}\t%{url_effective}']
+        for key, value in headers.items():
+            command.extend(['--header', f'{key}: {value}'])
+        reply = subprocess.run([*command, url], capture_output=True, timeout=50,
+                               creationflags=subprocess.CREATE_NO_WINDOW)
+        if reply.returncode:
+            raise OSError(f'Не удалось скачать данные GitHub (curl {reply.returncode}).')
+        data, line = reply.stdout.rsplit(b'\n', 1)
+        status, final = line.decode('utf-8').split('\t', 1)
+        parsed = urlsplit(final)
+        if (status not in ('200', '206') or parsed.scheme != 'https'
+                or parsed.netloc not in ('api.github.com', 'github.com',
+                                         'release-assets.githubusercontent.com', 'objects.githubusercontent.com')
+                or len(data) > 2097152):
+            raise ValueError('Неожиданный ответ GitHub.')
+        block = head.read_bytes().replace(b'\r\n', b'\n').strip().split(b'\n\n')[-1]
+        response = io.BytesIO(data)
+        response.status = int(status)
+        response.headers = BytesParser().parsebytes(block.split(b'\n', 1)[-1])
+        return response
+
+
 def request(url, **headers):
+    if os.name == 'nt':
+        curl = Path(os.environ['SystemRoot']) / 'System32' / 'curl.exe'
+        if curl.is_file():
+            return windows_request(curl, url, headers)
     req = urllib.request.Request(url, headers={'User-Agent': PRODUCT_NAME + '-updates', **headers})
     return urllib.request.build_opener(GitHubRedirect()).open(req, timeout=30)
 
