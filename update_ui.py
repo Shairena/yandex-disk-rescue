@@ -38,7 +38,7 @@ class UpdateButton(ttk.Button):
                     clean_retired(self.root_dir)
                 except OSError:
                     pass
-            self.after(5000, self.timer)
+            self.app.after(5000, self.timer)
         self.refresh()
 
     def load(self):
@@ -68,7 +68,7 @@ class UpdateButton(ttk.Button):
     def timer(self):
         if self.daily.get() and not self.installed and time.time() - self.last >= 86400:
             self.check()
-        self.after(60000, self.timer)
+        self.app.after(60000, self.timer)
 
     def open(self):
         if self.panel is not None:
@@ -85,20 +85,24 @@ class UpdateButton(ttk.Button):
         ttk.Label(box, text='Сейчас запущена версия ' + VERSION).pack(anchor='w', pady=(3, 10))
         self.notes = ScrolledText(box, width=68, height=13, wrap='word', borderwidth=1,
                                   font=('Segoe UI', 10), padx=10, pady=8)
-        self.notes.pack(fill='both', expand=True)
-        ttk.Checkbutton(box, text='Проверять GitHub раз в сутки', variable=self.daily,
-                        command=self.save).pack(anchor='w', pady=(10, 4))
-        ttk.Label(box, textvariable=self.status, wraplength=460).pack(anchor='w', pady=(0, 10))
         buttons = ttk.Frame(box)
-        buttons.pack(fill='x')
+        buttons.pack(side='bottom', fill='x')
         self.check_btn = ttk.Button(buttons, text='Проверить сейчас', command=self.check)
         self.check_btn.pack(side='left')
         ttk.Button(buttons, text='Открыть GitHub', command=lambda: webbrowser.open(PAGE)).pack(side='left', padx=6)
         self.apply_btn = ttk.Button(buttons, command=self.apply)
         self.apply_btn.pack(side='right')
+        info = ttk.Label(box, textvariable=self.status, wraplength=440)
+        info.pack(side='bottom', anchor='w', pady=(0, 10))
+        box.bind('<Configure>', lambda ev: info.configure(wraplength=max(200, ev.width - 34)))
+        ttk.Checkbutton(box, text='Проверять GitHub раз в сутки', variable=self.daily,
+                        command=self.save).pack(side='bottom', anchor='w', pady=(10, 4))
+        self.notes.pack(fill='both', expand=True)
         win.protocol('WM_DELETE_WINDOW', self.dismiss)
         win.bind('<Escape>', lambda _: self.dismiss())
         self.refresh()
+        win.update_idletasks()
+        win.minsize(max(480, buttons.winfo_reqwidth()+40), max(320, win.winfo_reqheight()-self.notes.winfo_height()+96))
         if not self.release and not self.installed and not self.smoke and not self.last:
             self.check()
 
@@ -162,6 +166,9 @@ class UpdateButton(ttk.Button):
                 'Программа проверит запуск. В случае ошибки она попытается вернуть прежние файлы. '
                 'После установки потребуется перезапуск.', parent=self.panel):
             return
+        if self.checking or self.release != release:
+            self.status.set('Проверка обновилась. Сверьте выпуск и повторите установку.')
+            return
         if not self.idle() or self.installing:
             self.status.set('Программа занята. Повторите после завершения операции.')
             return
@@ -173,14 +180,15 @@ class UpdateButton(ttk.Button):
         self.run(lambda: install(self.root_dir, VERSION, release, progress, self.cancel))
 
     def run(self, fn):
+        events = self.events
         def work():
             try:
-                self.events.put(('done', fn()))
+                events.put(('done', fn()))
             except Exception as exc:
-                self.events.put(('error', str(exc)[:400]))
+                events.put(('error', str(exc)[:400]))
         self.refresh()
         threading.Thread(target=work, daemon=not self.installing).start()
-        self.after(100, self.poll)
+        self.app.after(100, self.poll)
 
     def poll(self):
         while not self.events.empty():
@@ -203,4 +211,4 @@ class UpdateButton(ttk.Button):
                 self.save()
             self.refresh()
             return
-        self.after(150, self.poll)
+        self.app.after(150, self.poll)
