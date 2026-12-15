@@ -147,7 +147,6 @@ permanent-loss verdict. Directory coverage must be assessed together with
 
 ```powershell
 python -m py_compile api.py engine.py main.py vault.py
-python smoke_check.py
 python main.py --ui-smoke --state '.\review_artifacts\ui-state'
 python -m venv .buildenv
 .\.buildenv\Scripts\python -m pip install pyinstaller==6.22.3
