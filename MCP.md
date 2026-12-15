@@ -1,4 +1,4 @@
-# Local MCP agent controls (0.2.3)
+# Local MCP agent controls (0.2.4)
 
 Refresh correction: [REFRESH.md](REFRESH.md) explains current versus historical
 membership, additive schema migration and exclusive cutover. `rescan` now gates

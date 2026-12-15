@@ -13,14 +13,16 @@ from api import DiskAPI
 from engine import Store, Engine, safe_local
 from agent_control import Channel, ControlError, validate_profile
 import vault
+from version import VERSION
+from update_ui import UpdateButton
 
 APP_ROOT = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 
 
 class App(tk.Tk):
-    def __init__(self, state, channel=None):
+    def __init__(self, state, channel=None, *, smoke=False):
         super().__init__()
-        self.title('Яндекс Диск — резервная копия')
+        self.title('Яндекс Диск — резервная копия · ' + VERSION)
         self.geometry('1040x740')
         self.minsize(840, 620)
         self.store = Store(state)
@@ -45,7 +47,12 @@ class App(tk.Tk):
         self.folder_rows = []
         self.dirty = True
         outer = ttk.Frame(self, padding=12); outer.pack(fill='both', expand=True)
-        ttk.Label(outer, text='Резервная копия Яндекс Диска', font=('Segoe UI', 15, 'bold')).pack(anchor='w')
+        header = ttk.Frame(outer)
+        header.pack(fill='x')
+        ttk.Label(header, text='Резервная копия Яндекс Диска', font=('Segoe UI', 15, 'bold')).pack(side='left')
+        self.updates = UpdateButton(header, self, self.store.directory,
+                                    lambda: not self.closing and not self.active(), smoke=smoke)
+        self.updates.pack(side='right')
         ttk.Label(outer, text='Только чтение облака. Ошибка или исчерпание повторов не означает потерю файла.').pack(anchor='w', pady=(2, 10))
         destrow = ttk.Frame(outer); destrow.pack(fill='x')
         ttk.Label(destrow, text='Сохранить в:').pack(side='left')
@@ -262,6 +269,8 @@ class App(tk.Tk):
             self.messages.put_nowait(text)
 
     def start(self, scan_only=False, agent=False):
+        if self.updates.installing:
+            return
         if self.active():
             if self.engine.pause.is_set():
                 self.engine.pause.clear(); self.pause_button.configure(text='Пауза')
@@ -336,7 +345,7 @@ class App(tk.Tk):
     def tick(self):
         try:
             self.channel.publish(self.agent_session, self.phase(), bool(self.token.get()))
-            if self.agent_enabled.get() and not self.closing:
+            if self.agent_enabled.get() and not self.closing and not self.updates.installing:
                 self.channel.dispatch_one(self.agent_session, self.handle_agent)
         except (ControlError, OSError):
             pass
@@ -372,6 +381,9 @@ class App(tk.Tk):
         self.after(1000, self.tick)
 
     def close(self):
+        if self.updates.installing:
+            self.updates.open()
+            return
         if not self.closing:
             self.closing = True
             self.agent_enabled.set(False)
@@ -400,7 +412,7 @@ def main():
     channel = Channel(Store(state))
     try:
         with channel.gui_lease():
-            app = App(state, channel)
+            app = App(state, channel, smoke=args.ui_smoke)
             if args.ui_smoke:
                 app.after(2000, app.close)
             app.mainloop()

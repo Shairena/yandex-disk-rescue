@@ -9,12 +9,12 @@ import shutil
 import sys
 import zipfile
 
-VERSION = '0.2.3'
+from version import VERSION
 
 
 def verify_bundled_source(app, target):
     from PyInstaller.archive.readers import CArchiveReader
-    names = ('engine', 'agent_control', 'mcp_server', 'vault', 'api', 'main')
+    names = ('engine', 'agent_control', 'mcp_server', 'vault', 'api', 'desktop_updates', 'update_ui', 'version', 'main')
     for filename in ('YandexDiskRescue.exe', 'YandexDiskRescueMCP.exe'):
         archive = CArchiveReader(str(target / filename))
         modules = archive.open_embedded_archive('PYZ.pyz')

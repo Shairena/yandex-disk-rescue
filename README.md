@@ -27,6 +27,24 @@ executable. Put it on a private local disk, not a synced/shared directory.
 One state directory binds permanently to one account and destination; use a
 different `--state` directory to change either. Only one worker may use a queue.
 
+## Desktop updates
+
+Open **Обновления** in the desktop window to check GitHub, read release
+notes or turn off the daily check. Only the GUI checks automatically.
+The check fetches public release metadata and stores the last result locally.
+It sends no chat contents, queue items, tokens or local paths.
+
+Windows x64 portable packages support **Установить** after confirmation.
+Finish active work first. Numbered pre-releases are included. The updater downloads only its own
+project's Windows ZIP and compares its SHA-256 with GitHub's release metadata.
+This relies on GitHub and the publisher account, without an independent
+signature. It checks the package contents and runs isolated GUI and MCP
+startup checks. On an installation error it attempts to restore the previous
+program files. A power outage or forced termination can interrupt rollback.
+User data and settings are outside the package. Restart the GUI and the
+MCP connection after a successful update. Source installations and Linux
+use the release page for manual installation.
+
 ## Agent control
 
 The release also includes `YandexDiskRescueMCP.exe`: a local stdio MCP adapter
@@ -158,7 +176,7 @@ python -m venv .buildenv
 PyInstaller is a build-only dependency; its bootloader exception permits
 distribution of the bundled app under MIT. Bundled Python/Tcl/Tk retain their
 own licenses; MIT applies to this project's original source code.
-Both builds clear PyInstaller caches. Packaging additionally compares the six
+Both builds clear PyInstaller caches. Packaging additionally compares the nine
 bundled application code objects against the final source before making a ZIP;
 a stale/mismatched executable is rejected.
 

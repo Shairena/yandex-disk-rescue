@@ -1,4 +1,6 @@
 __pycache__/
+/.update.lock
+/.update-*/
 build/
 dist/
 *.spec
